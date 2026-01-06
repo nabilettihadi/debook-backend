@@ -13,7 +13,6 @@ export class UserIdGuard implements CanActivate {
       throw new UnauthorizedException('x-user-id header is required');
     }
     
-    // Attach userId to request for use in controllers
     request.user = { id: userId };
     
     return true;

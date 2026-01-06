@@ -21,19 +21,16 @@ export class PostsService {
   ) {}
 
   async createLike(postId: string, userId: string): Promise<Like> {
-    // Check if post exists
     const post = await this.postsRepository.findOne({ where: { id: postId } });
     if (!post) {
       throw new NotFoundException('Post not found');
     }
 
-    // Check if user exists
     const user = await this.usersRepository.findOne({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    // Check if like already exists
     const existingLike = await this.likesRepository.findOne({
       where: { postId, userId },
     });
@@ -41,14 +38,12 @@ export class PostsService {
       throw new ConflictException('User has already liked this post');
     }
 
-    // Create like
     const like = this.likesRepository.create({
       userId,
       postId,
     });
     const savedLike = await this.likesRepository.save(like);
 
-    // Queue notification asynchronously if the like is not from the post author
     if (post.authorId !== userId) {
       await this.notificationsService.createNotification({
         recipientId: post.authorId,

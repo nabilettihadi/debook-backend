@@ -34,7 +34,6 @@ export class NotificationProcessor {
     this.logger.log(`Processing notification: ${type} from ${actorId} to ${recipientId} for post ${postId}`);
 
     try {
-      // Verify all entities exist
       const [recipient, actor, post] = await Promise.all([
         this.usersRepository.findOne({ where: { id: recipientId } }),
         this.usersRepository.findOne({ where: { id: actorId } }),
@@ -46,7 +45,6 @@ export class NotificationProcessor {
         return;
       }
 
-      // Check if notification already exists to avoid duplicates
       const existingNotification = await this.notificationsRepository.findOne({
         where: {
           recipientId,
@@ -61,7 +59,6 @@ export class NotificationProcessor {
         return;
       }
 
-      // Create notification
       const notification = this.notificationsRepository.create({
         recipientId,
         actorId,
@@ -71,9 +68,6 @@ export class NotificationProcessor {
 
       await this.notificationsRepository.save(notification);
       this.logger.log(`Notification created successfully: ${notification.id}`);
-
-      // Here you could also implement real-time notifications (WebSocket, push notifications, etc.)
-      // For now, we just log the creation
       
     } catch (error) {
       this.logger.error(`Failed to create notification: ${error.message}`, error.stack);

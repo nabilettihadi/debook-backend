@@ -17,7 +17,6 @@ export class NotificationsService {
   ) {}
 
   async createNotification(data: CreateNotificationData): Promise<void> {
-    // Add notification job to queue for async processing
     await this.notificationsQueue.add('create-notification', data, {
       attempts: 3,
       backoff: {
