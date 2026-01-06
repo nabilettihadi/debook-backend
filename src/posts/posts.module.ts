@@ -5,11 +5,12 @@ import { PostsController } from './posts.controller';
 import { Post } from '../entities/post.entity';
 import { Like } from '../entities/like.entity';
 import { User } from '../entities/user.entity';
-import { Notification } from '../entities/notification.entity';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Post, Like, User, Notification])
+    TypeOrmModule.forFeature([Post, Like, User]),
+    NotificationsModule,
   ],
   providers: [PostsService],
   controllers: [PostsController]

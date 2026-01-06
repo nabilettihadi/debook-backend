@@ -4,7 +4,8 @@ import { Repository, DataSource } from 'typeorm';
 import { Post } from '../entities/post.entity';
 import { Like } from '../entities/like.entity';
 import { User } from '../entities/user.entity';
-import { Notification, NotificationType } from '../entities/notification.entity';
+import { NotificationType } from '../entities/notification.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class PostsService {
@@ -15,8 +16,7 @@ export class PostsService {
     private likesRepository: Repository<Like>,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    @InjectRepository(Notification)
-    private notificationsRepository: Repository<Notification>,
+    private notificationsService: NotificationsService,
     private dataSource: DataSource,
   ) {}
 
@@ -41,29 +41,24 @@ export class PostsService {
       throw new ConflictException('User has already liked this post');
     }
 
-    // Create like in a transaction
-    const result = await this.dataSource.transaction(async manager => {
-      const like = manager.create(Like, {
-        userId,
-        postId,
-      });
-      const savedLike = await manager.save(like);
-
-      // Create notification if the like is not from the post author
-      if (post.authorId !== userId) {
-        const notification = manager.create(Notification, {
-          recipientId: post.authorId,
-          actorId: userId,
-          postId,
-          type: NotificationType.LIKE,
-        });
-        await manager.save(notification);
-      }
-
-      return savedLike;
+    // Create like
+    const like = this.likesRepository.create({
+      userId,
+      postId,
     });
+    const savedLike = await this.likesRepository.save(like);
 
-    return result;
+    // Queue notification asynchronously if the like is not from the post author
+    if (post.authorId !== userId) {
+      await this.notificationsService.createNotification({
+        recipientId: post.authorId,
+        actorId: userId,
+        postId,
+        type: NotificationType.LIKE,
+      });
+    }
+
+    return savedLike;
   }
 
   async removeLike(postId: string, userId: string): Promise<void> {
